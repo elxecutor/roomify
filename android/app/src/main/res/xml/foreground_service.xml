@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="foreground_service_type" type="string">dataSync</item>
+</resources>
