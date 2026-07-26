@@ -36,6 +36,13 @@ Thumbs.db
 *.g.dart
 *.freezed.dart
 
+# Generated platform folders (Android-only project)
+ios/
+linux/
+macos/
+web/
+windows/
+
 # Project-specific
 plans/
 !README.md
