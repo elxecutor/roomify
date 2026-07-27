@@ -21,7 +21,7 @@ class TestRunMetrics {
     required this.panicShoutTriggered,
   });
 
-  double get successRate => attendanceLogged / numStudents;
+  double get successRate => numStudents == 0 ? 0 : attendanceLogged / numStudents;
 
   double get averageLatency => latenciesSeconds.isEmpty
       ? 0

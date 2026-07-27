@@ -10,7 +10,7 @@ void main() {
       latitude: 0,
       longitude: 0,
       hopScore: 1,
-      totpHash: 123,
+      totpCode: 123,
     );
 
     test('scheduleRelay calls sendPacket after delay', () async {

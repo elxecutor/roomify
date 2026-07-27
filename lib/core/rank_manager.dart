@@ -11,7 +11,7 @@ class RankManager {
 
   RankManager();
 
-  RankManager.professor() : _myRank = 0;
+  RankManager.professor() : _myRank = 0, _lastRankUpdate = DateTime.now();
 
   static const Duration rankStaleAfter = Duration(seconds: 8);
 

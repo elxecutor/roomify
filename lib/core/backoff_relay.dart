@@ -26,7 +26,9 @@ class BackoffRelay {
 
     _pendingTimers[key] = Timer(Duration(milliseconds: delayMs), () async {
       _pendingTimers.remove(key);
-      await sendPacket(packet.copyWithHopScore(myRank));
+      try {
+        await sendPacket(packet.copyWithHopScore(myRank));
+      } catch (_) {}
     });
   }
 

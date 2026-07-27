@@ -1,14 +1,13 @@
-import 'dart:typed_data';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_ble_peripheral/flutter_ble_peripheral.dart';
 
 class BleAdvertiser {
   final FlutterBlePeripheral _peripheral = FlutterBlePeripheral();
   bool _isAdvertising = false;
 
-  Future<void> initialize() async {
-    // FlutterBlePeripheral is ready out of the box.
-  }
+  Future<bool> get isBluetoothOn => _peripheral.isBluetoothOn;
 
   Future<void> advertise(
     Uint8List data, {
@@ -19,32 +18,32 @@ class BleAdvertiser {
       await stopAdvertising();
     }
 
-    try {
-      final advertiseData = AdvertiseData(
-        serviceDataUuid: serviceUuid,
-        serviceData: data.toList(),
-        includePowerLevel: maxPower,
-      );
+    final advertiseData = AdvertiseData(
+      serviceUuid: serviceUuid,
+      serviceDataUuid: serviceUuid,
+      serviceData: data,
+      includePowerLevel: maxPower,
+    );
 
-      final settings = AdvertiseSettings(
-        advertiseMode: maxPower
-            ? AdvertiseMode.advertiseModeLowLatency
-            : AdvertiseMode.advertiseModeLowPower,
-        txPowerLevel: maxPower
-            ? AdvertiseTxPower.advertiseTxPowerHigh
-            : AdvertiseTxPower.advertiseTxPowerLow,
-      );
+    final settings = AdvertiseSettings(
+      advertiseSet: false,
+      timeout: 0,
+      advertiseMode: maxPower
+          ? AdvertiseMode.advertiseModeLowLatency
+          : AdvertiseMode.advertiseModeLowPower,
+      txPowerLevel: maxPower
+          ? AdvertiseTxPower.advertiseTxPowerHigh
+          : AdvertiseTxPower.advertiseTxPowerLow,
+    );
 
-      await _peripheral.start(
-        advertiseData: advertiseData,
-        advertiseSettings: settings,
-      );
+    debugPrint('BleAdvertiser: calling start with advertiseSet=${settings.advertiseSet} '
+        'hex=${data.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}');
+    await _peripheral.start(
+      advertiseData: advertiseData,
+      advertiseSettings: settings,
+    );
 
-      _isAdvertising = true;
-    } catch (_) {
-      _isAdvertising = false;
-      rethrow;
-    }
+    _isAdvertising = true;
   }
 
   Future<void> stopAdvertising() async {

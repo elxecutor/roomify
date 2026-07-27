@@ -14,3 +14,4 @@ export 'ble_transport_android.dart';
 export 'ble_mock.dart';
 export 'foreground_service_manager.dart';
 export 'constants.dart';
+export 'ble_permission_helper.dart';

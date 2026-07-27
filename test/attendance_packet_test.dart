@@ -11,7 +11,7 @@ void main() {
         latitude: 35.68123,
         longitude: 139.76713,
         hopScore: 3,
-        totpHash: 987654,
+        totpCode: 987654,
       );
       final bytes = packet.toBytes();
       final restored = AttendancePacket.fromBytes(bytes);
@@ -20,7 +20,7 @@ void main() {
       expect(restored.latitude, closeTo(packet.latitude, 0.00001));
       expect(restored.longitude, closeTo(packet.longitude, 0.00001));
       expect(restored.hopScore, packet.hopScore);
-      expect(restored.totpHash, packet.totpHash);
+      expect(restored.totpCode, packet.totpCode);
     });
 
     test('fromBytes throws ArgumentError for invalid length', () {
@@ -39,7 +39,7 @@ void main() {
         latitude: lat,
         longitude: lon,
         hopScore: 0,
-        totpHash: 0,
+        totpCode: 0,
       );
       final bytes = packet.toBytes();
       final restored = AttendancePacket.fromBytes(bytes);
@@ -54,7 +54,7 @@ void main() {
         latitude: 0,
         longitude: 0,
         hopScore: 127,
-        totpHash: 0,
+        totpCode: 0,
       );
       final bytes = packet.toBytes();
       expect(bytes[16], 127);
@@ -67,7 +67,7 @@ void main() {
         latitude: 10,
         longitude: 20,
         hopScore: 2,
-        totpHash: 123,
+        totpCode: 123,
       );
       final updated = packet.copyWithHopScore(5);
       expect(updated.hopScore, 5);

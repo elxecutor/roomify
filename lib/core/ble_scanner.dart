@@ -1,6 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
+
 import 'attendance_packet.dart';
 import 'constants.dart';
 
@@ -20,28 +22,35 @@ class BleScanner {
     await stopScanning();
     _scanSubscription = _ble
         .scanForDevices(
-          withServices: [
-            Uuid.parse(ATTENDANCE_SERVICE_UUID),
-            Uuid.parse(RANK_SERVICE_UUID),
-            Uuid.parse(RECEIPT_SERVICE_UUID),
-          ],
+          withServices: [],
           scanMode: ScanMode.lowLatency,
+          requireLocationServicesEnabled: false,
         )
-        .listen(_onScanResult, onError: (e) {});
+        .listen(_onScanResult, onError: (e) {
+          debugPrint('BleScanner error: $e');
+        });
   }
 
   void _onScanResult(DiscoveredDevice result) {
+    debugPrint(
+        'BleScanner: seen device ${result.id}, '
+        'serviceData keys: ${result.serviceData.keys.map((k) => k.toString())}');
     for (final entry in result.serviceData.entries) {
       final uuid = entry.key.toString();
       final data = entry.value;
       try {
         if (uuid == ATTENDANCE_SERVICE_UUID || uuid == RANK_SERVICE_UUID) {
-          _packetsController.add(AttendancePacket.fromBytes(data));
+          final packet = AttendancePacket.fromBytes(data, rssi: result.rssi);
+          debugPrint('BleScanner: parsed packet studentId=${packet.studentId} '
+              'hopScore=${packet.hopScore} rssi=${result.rssi} '
+              'hex=${data.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}');
+          _packetsController.add(packet);
         } else if (uuid == RECEIPT_SERVICE_UUID) {
+          debugPrint('BleScanner: raw receipt data length=${data.length}');
           _rawDataController.add(data);
         }
       } catch (e) {
-        // Malformed packet — log and skip
+        debugPrint('BleScanner: parse error for uuid=$uuid: $e');
       }
     }
   }
@@ -51,9 +60,9 @@ class BleScanner {
     _scanSubscription = null;
   }
 
-  void dispose() {
-    stopScanning();
-    _packetsController.close();
-    _rawDataController.close();
+  Future<void> dispose() async {
+    await stopScanning();
+    await _packetsController.close();
+    await _rawDataController.close();
   }
 }

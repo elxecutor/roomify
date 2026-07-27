@@ -6,9 +6,9 @@ class ReceiptListener {
 
   final Set<int> _seenIds = {};
 
-  void onLedgerChunkReceived(List<int> idsInChunk, int receivedHash, int expectedHash) {
+  void onLedgerChunkReceived(List<int> idsInChunk) {
     _seenIds.addAll(idsInChunk);
-    if (_seenIds.contains(myStudentId) && receivedHash == expectedHash) {
+    if (_seenIds.contains(myStudentId)) {
       onConfirmed();
     }
   }

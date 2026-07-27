@@ -9,7 +9,7 @@ const int PANIC_HOP_SCORE = 255;
 
 const Duration RANK_REBROADCAST_INTERVAL = Duration(seconds: 2);
 const Duration STALENESS_TIMEOUT = Duration(seconds: 8);
-const Duration SUBMIT_REBROADCAST_INTERVAL = Duration(milliseconds: 250);
+const Duration SUBMIT_REBROADCAST_INTERVAL = Duration(seconds: 2);
 
 const int BACKOFF_MIN_MS = 10;
 const int BACKOFF_MAX_MS = 150;

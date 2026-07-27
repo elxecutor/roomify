@@ -30,7 +30,7 @@ void main() {
         latitude: 0,
         longitude: 0,
         hopScore: 0,
-        totpHash: 0,
+        totpCode: 0,
       );
       await controller.triggerIfIsolated(packet);
       expect(broadcasted, isFalse);

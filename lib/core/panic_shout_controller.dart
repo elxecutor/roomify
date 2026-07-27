@@ -22,32 +22,44 @@ class PanicShoutController {
   static const Duration continuousBurst = Duration(seconds: 10);
 
   Timer? _burstTimer;
-  int _attempt = 0;
+  bool _isTriggering = false;
 
   Future<void> triggerIfIsolated(AttendancePacket packet) async {
+    if (_isTriggering) return;
     if (rankManager.currentRank != null && !rankManager.isRankStale) return;
 
-    for (final wait in _retrySchedule) {
-      _attempt++;
-      await Future.delayed(wait);
-      await _broadcastForDuration(
-        packet.copyWithHopScore(panicHopScore),
-        continuousBurst,
+    _isTriggering = true;
+    try {
+      for (final wait in _retrySchedule) {
+        await Future.delayed(wait);
+        await _broadcastForDuration(
+          packet.copyWithHopScore(panicHopScore),
+          continuousBurst,
+        );
+      }
+      onDeadZoneDetected(
+        'Dead zone detected. Please move closer, or submit manually.',
       );
+    } finally {
+      _isTriggering = false;
     }
-    onDeadZoneDetected(
-      'Dead zone detected. Please move closer, or submit manually.',
-    );
   }
 
   Future<void> _broadcastForDuration(
       AttendancePacket panicPacket, Duration duration) async {
-    final stopAt = DateTime.now().add(duration);
-    while (DateTime.now().isBefore(stopAt)) {
+    final completer = Completer<void>();
+    _burstTimer = Timer.periodic(const Duration(milliseconds: 250), (_) async {
       await broadcastMaxPower(panicPacket);
-      await Future.delayed(const Duration(milliseconds: 250));
-    }
+    });
+    Future.delayed(duration, () {
+      _burstTimer?.cancel();
+      if (!completer.isCompleted) completer.complete();
+    });
+    return completer.future;
   }
 
-  void cancel() => _burstTimer?.cancel();
+  void cancel() {
+    _burstTimer?.cancel();
+    _isTriggering = false;
+  }
 }
