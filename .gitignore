@@ -45,5 +45,3 @@ windows/
 
 # Project-specific
 plans/
-!README.md
-*.md
