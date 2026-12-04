@@ -124,6 +124,7 @@ internal class TransferCoordinator<P, C>(private val io: TransferTransport<P, C>
     private var retryCancel: (() -> Unit)? = null
     private var retryGeneration = 0L
     private var attemptGeneration = 0L
+    private var connected = false
 
     fun start(payload: ByteArray) {
         stop()
@@ -156,12 +157,26 @@ internal class TransferCoordinator<P, C>(private val io: TransferTransport<P, C>
 
     private fun connect(peer: P) {
         val attempt = session.beginAttempt()
+        connected = false
         val connection = io.connect(peer, attempt, session.maxAttempts)
         session.attach(connection)
         if (connection == null) { retry("Could not start the connection"); return }
         val generation = ++attemptGeneration
         attemptCancel = io.schedule(12_000) {
             if (generation == attemptGeneration && session.isCurrent(connection)) retry("Connection timed out")
+        }
+    }
+
+    /** Replace the connection deadline with a separate bounded transfer deadline. */
+    fun onConnected(connection: C) {
+        if (!session.isCurrent(connection) || connected) return
+        connected = true
+        attemptCancel?.invoke()
+        val generation = ++attemptGeneration
+        attemptCancel = io.schedule(15_000) {
+            if (generation == attemptGeneration && session.isCurrent(connection)) {
+                retry("Transfer timed out")
+            }
         }
     }
 
@@ -206,6 +221,7 @@ internal class TransferCoordinator<P, C>(private val io: TransferTransport<P, C>
     }
 
     private fun closeConnection() {
+        connected = false
         attemptGeneration++
         attemptCancel?.invoke()
         attemptCancel = null

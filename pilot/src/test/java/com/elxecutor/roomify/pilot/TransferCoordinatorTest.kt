@@ -4,6 +4,56 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TransferCoordinatorTest {
+    @Test fun connectedAttemptGetsSeparateTransferDeadline() {
+        val io = Fake()
+        val coordinator = TransferCoordinator(io)
+        coordinator.start(byteArrayOf(1))
+        io.scans.single().found("lecturer")
+        val connection = io.connections.single()
+        io.advance(10_000)
+        val oldTimer = io.timers.last()
+        coordinator.onConnected(connection)
+        coordinator.onConnected(connection)
+        oldTimer.action()
+        io.advance(2_001)
+        assertTrue(coordinator.session.active)
+        assertTrue(io.closed.isEmpty())
+        coordinator.sendNext(connection)
+        repeat(3) { coordinator.onWrite(connection, true) }
+        assertFalse(coordinator.session.active)
+        assertTrue(io.messages.last().contains("received and saved"))
+    }
+
+    @Test fun stalledTransferTimesOutAndRetries() {
+        val io = Fake()
+        val coordinator = TransferCoordinator(io)
+        coordinator.start(byteArrayOf(1))
+        io.scans.single().found("lecturer")
+        val connection = io.connections.single()
+        coordinator.onConnected(connection)
+        io.advance(14_999)
+        assertTrue(io.closed.isEmpty())
+        io.advance(1)
+        assertEquals(listOf(connection), io.closed)
+        assertTrue(io.messages.last().contains("Transfer timed out"))
+        io.advance(750)
+        assertEquals(2, io.scans.size)
+    }
+
+    @Test fun overallDeadlineStillStopsConnectedTransfer() {
+        val io = Fake()
+        val coordinator = TransferCoordinator(io)
+        coordinator.start(byteArrayOf(1))
+        io.advance(45_000)
+        io.scans.single().found("lecturer")
+        val connection = io.connections.single()
+        coordinator.onConnected(connection)
+        io.advance(5_000)
+        assertFalse(coordinator.session.active)
+        assertEquals(listOf(connection), io.closed)
+        assertTrue(io.messages.last().contains("No confirmation"))
+    }
+
     private class Connection(val peer: String)
     private class Fake : TransferTransport<String, Connection> {
         data class Timer(val due: Long, val action: () -> Unit, var canceled: Boolean = false)

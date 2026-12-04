@@ -187,6 +187,7 @@ internal class DirectRadio(
         override fun status(message: String) {
             val reason = when {
                 message.startsWith("Connection timed out") -> DiagnosticsLog.Event.FAILURE_CONNECTION_TIMEOUT
+                message.startsWith("Transfer timed out") -> DiagnosticsLog.Event.FAILURE_TRANSFER_TIMEOUT
                 message.startsWith("No confirmation") -> DiagnosticsLog.Event.FAILURE_TIMEOUT
                 message.startsWith("BLE scan failed") || message.startsWith("Bluetooth scanning") -> DiagnosticsLog.Event.FAILURE_SCAN
                 message.contains("service", ignoreCase = true) -> DiagnosticsLog.Event.FAILURE_SERVICE
@@ -213,6 +214,7 @@ internal class DirectRadio(
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             if (!transfer.isCurrent(gatt)) return
             if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED) {
+                coordinator.onConnected(gatt)
                 diagnostic(DiagnosticsLog.Event.CONNECTED, intArrayOf())
                 say("Connected. Preparing check-in…")
                 if (diagnosticsEnabled()) {
