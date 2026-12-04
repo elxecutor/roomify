@@ -1,0 +1,38 @@
+name: Roomify
+options:
+  deploymentTarget:
+    iOS: "15.0"
+targetTemplates:
+  RoomifyApp:
+    type: application
+    platform: iOS
+    sources:
+      - launcher
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Roomify uses Bluetooth to send or receive classroom check-ins between nearby phones.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        TARGETED_DEVICE_FAMILY: 1
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: "$(inherited) -framework RoomifyKit"
+    preBuildScripts:
+      - name: Build Kotlin framework
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT"
+          "$SRCROOT/../gradlew" -p "$SRCROOT" :embedAndSignAppleFrameworkForXcode
+targets:
+  RoomifyStudent:
+    templates: [RoomifyApp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.elxecutor.roomify.ios.student
+        INFOPLIST_KEY_CFBundleDisplayName: Roomify Student
+  RoomifyLecturer:
+    templates: [RoomifyApp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.elxecutor.roomify.ios.lecturer
+        INFOPLIST_KEY_CFBundleDisplayName: Roomify Lecturer
